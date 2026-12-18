@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LogiSearch — Analisis Binary Search Iteratif &amp; Rekursif (Amazon Delivery)</title>
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="container">
+      <div class="header-row">
+        <div>
+          <span class="brand-badge">Tugas Besar Analisis Kompleksitas Algoritma</span>
+          <h1>LogiSearch: Pencarian Data Pengiriman Paket</h1>
+          <p class="subtitle">
+            Implementasi Manual <strong>Binary Search</strong> (Iteratif &amp; Rekursif) dan
+            <strong>Merge Sort</strong> pada Amazon Delivery Dataset (Kaggle)
+          </p>
+        </div>
+        <div class="dataset-pill">
+          <span>Dataset Tervalidasi</span>
+          <strong id="datasetStatusText">Memuat dataset...</strong>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <nav class="nav-bar">
+    <div class="container">
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="tab-search" type="button">
+          1. Pencarian Paket (Explorer)
+        </button>
+        <button class="tab-btn" data-tab="tab-visualizer" type="button">
+          2. Visualisasi Langkah &amp; Call Stack
+        </button>
+        <button class="tab-btn" data-tab="tab-benchmark" type="button">
+          3. Analisis Efisiensi &amp; Grafik O(log n)
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <!-- TAB 1: PENCARIAN PAKET -->
+    <section id="tab-search" class="tab-panel active">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Cari Data Pengiriman Paket</h2>
+            <p class="card-desc">
+              Data diurutkan terlebih dahulu dengan <code>mergeSort()</code> buatan sendiri,
+              lalu dicari menggunakan <code>binarySearchIterative()</code> dan <code>binarySearchRecursive()</code>.
+            </p>
+          </div>
+          <span class="badge badge-teal">Kompleksitas Pencarian: O(log n)</span>
+        </div>
+
+        <div class="controls-grid">
+          <div class="field">
+            <label for="searchKey">Atribut Pengurutan &amp; Pencarian</label>
+            <select id="searchKey">
+              <option value="deliveryTime">Waktu Pengiriman (Menit)</option>
+              <option value="distanceKm">Jarak Tempuh Haversine (km)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="searchDatasetSize">Ukuran Data Uji (n)</label>
+            <select id="searchDatasetSize">
+              <option value="1000">1.000 (Sampling)</option>
+              <option value="10000">10.000 (Sampling)</option>
+              <option value="40046" selected>40.046 (Full Asli)</option>
+              <option value="100000">100.000 (Bootstrap)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="searchMode">Mode Algoritma</label>
+            <select id="searchMode">
+              <option value="both">Iteratif &amp; Rekursif</option>
+              <option value="iterative">Hanya Iteratif</option>
+              <option value="recursive">Hanya Rekursif</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="searchTarget" id="searchTargetLabel">Target Waktu Pengiriman (menit)</label>
+            <input type="number" id="searchTarget" value="120" step="1" />
+          </div>
+
+          <div class="field">
+            <button id="btnRunSearch" class="btn btn-primary" type="button" style="width: 100%;">
+              Cari Paket Sekarang
+            </button>
+          </div>
+        </div>
+
+        <div class="presets-row" id="presetChips"></div>
+      </div>
+
+      <!-- KPI Hasil Pencarian -->
+      <div class="grid-4" style="margin-bottom: 20px;">
+        <div class="kpi-card status-found" id="kpiStatusCard">
+          <div class="kpi-label">Status Pencarian</div>
+          <div class="kpi-value" id="kpiStatusValue">-</div>
+          <div class="kpi-sub" id="kpiStatusSub">Tekan Cari untuk memulai</div>
+        </div>
+
+        <div class="kpi-card iter">
+          <div class="kpi-label">Binary Search Iteratif</div>
+          <div class="kpi-value" id="kpiIterTime">-</div>
+          <div class="kpi-sub" id="kpiIterMeta">Ruang: O(1) | Iterasi: -</div>
+        </div>
+
+        <div class="kpi-card rec">
+          <div class="kpi-label">Binary Search Rekursif</div>
+          <div class="kpi-value" id="kpiRecTime">-</div>
+          <div class="kpi-sub" id="kpiRecMeta">Ruang: O(log n) | Depth: -</div>
+        </div>
+
+        <div class="kpi-card sort-info">
+          <div class="kpi-label">Pra-Proses Merge Sort</div>
+          <div class="kpi-value" id="kpiSortTime">-</div>
+          <div class="kpi-sub" id="kpiSortMeta">Diukur terpisah dari pencarian</div>
+        </div>
+      </div>
+
+      <!-- Tabel Hasil -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Daftar Paket yang Cocok</h3>
+            <p class="card-desc" id="matchSummaryDesc">
+              Menampilkan record yang ditemukan pada indeks hasil Binary Search serta seluruh paket bernilai identik (via Lower/Upper Bound).
+            </p>
+          </div>
+          <span class="badge badge-indigo" id="matchCountBadge">0 paket</span>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Indeks</th>
+                <th>Order ID</th>
+                <th>Waktu (Menit)</th>
+                <th>Jarak (km)</th>
+                <th>Kategori</th>
+                <th>Area</th>
+                <th>Cuaca</th>
+                <th>Lalu Lintas</th>
+                <th>Kendaraan</th>
+                <th>Rating Agen</th>
+              </tr>
+            </thead>
+            <tbody id="searchResultsBody">
+              <tr>
+                <td colspan="10" style="text-align: center; color: #64748b; padding: 24px;">
+                  Memuat data awal...
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="pagination-bar">
+          <span id="paginationInfo">Menampilkan 0 hasil</span>
+          <div style="display: flex; gap: 8px;">
+            <button id="btnPrevPage" class="btn btn-secondary" type="button" disabled>Sebelumnya</button>
+            <button id="btnNextPage" class="btn btn-secondary" type="button" disabled>Berikutnya</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: VISUALISASI LANGKAH -->
+    <section id="tab-visualizer" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Visualisasi Proses Pembagian Ruang Pencarian</h2>
+            <p class="card-desc">
+              Simulasi pada 24 sampel paket nyata yang sudah diurutkan agar pergerakan
+              <code>low</code>, <code>mid</code>, <code>high</code>, dan call stack rekursif terlihat jelas.
+            </p>
+          </div>
+          <span class="badge badge-amber">Max Langkah: ⌈log₂(24)⌉ = 5</span>
+        </div>
+
+        <div class="controls-grid">
+          <div class="field">
+            <label for="visKey">Atribut Sampel</label>
+            <select id="visKey">
+              <option value="deliveryTime">Waktu Pengiriman (Menit)</option>
+              <option value="distanceKm">Jarak Tempuh (km)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="visTarget">Nilai Target Visualisasi</label>
+            <input type="number" id="visTarget" step="0.01" />
+          </div>
+
+          <div class="field" style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button id="btnVisReset" class="btn btn-secondary" type="button">Muat Ulang</button>
+            <button id="btnVisStep" class="btn btn-primary" type="button">Langkah +1</button>
+            <button id="btnVisPlay" class="btn btn-secondary" type="button">Putar Otomatis</button>
+          </div>
+        </div>
+
+        <div id="visBanner" class="callout" style="margin-top: 16px;">
+          Pilih nilai target (atau klik salah satu kotak data di bawah) lalu tekan <strong>Langkah +1</strong>.
+        </div>
+
+        <div id="visArrayGrid" class="vis-array"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Jejak Binary Search Iteratif</h3>
+            <span class="badge badge-teal">Space: O(1)</span>
+          </div>
+          <div id="visTraceIter" class="trace-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Jejak &amp; Call Stack Rekursif</h3>
+            <span class="badge badge-amber">Space: O(log n)</span>
+          </div>
+          <div id="visTraceRec" class="trace-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: ANALISIS EFISIENSI & BENCHMARK -->
+    <section id="tab-benchmark" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Pengukuran Running Time (performance.now())</h2>
+            <p class="card-desc">
+              Mengukur waktu eksekusi murni algoritma pencarian (tanpa waktu sort &amp; render UI) pada ukuran masukan
+              <code>100</code>, <code>1.000</code>, <code>5.000</code>, <code>10.000</code>, <code>50.000</code>, dan <code>100.000</code>.
+            </p>
+          </div>
+          <span class="badge badge-indigo">Presisi Tinggi: performance.now()</span>
+        </div>
+
+        <div class="controls-grid">
+          <div class="field">
+            <label for="benchKey">Atribut Uji</label>
+            <select id="benchKey">
+              <option value="deliveryTime">Waktu Pengiriman (Delivery_Time)</option>
+              <option value="distanceKm">Jarak Tempuh (Distance_km)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="benchScenario">Skenario Kasus Uji</label>
+            <select id="benchScenario">
+              <option value="worst">Worst Case (Target Tidak Ditemukan)</option>
+              <option value="average">Average Case (Target Acak Dataset)</option>
+              <option value="best">Best Case (Elemen Tengah / Mid)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="benchReps">Pengulangan per Ukuran n</label>
+            <select id="benchReps">
+              <option value="50000">50.000x pencarian</option>
+              <option value="100000" selected>100.000x pencarian</option>
+              <option value="200000">200.000x pencarian</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="benchUnit">Satuan Grafik</label>
+            <select id="benchUnit">
+              <option value="us" selected>Rata-rata / 1x Pencarian (µs)</option>
+              <option value="ms">Total Batch Pencarian (ms)</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-top: 14px;">
+          <label class="checkbox-inline">
+            <input type="checkbox" id="benchIncludeLarge" />
+            Sertakan ukuran ekstra <code>250.000</code> &amp; <code>500.000</code> (bootstrap)
+          </label>
+
+          <div style="display: flex; gap: 10px;">
+            <button id="btnExportChart" class="btn btn-secondary" type="button" disabled>
+              Export Grafik PNG
+            </button>
+            <button id="btnRunBenchmark" class="btn btn-primary" type="button">
+              Jalankan Benchmark Sekarang
+            </button>
+          </div>
+        </div>
+
+        <div id="benchProgressWrap" class="progress-wrap">
+          <div style="display: flex; justify-content: space-between; font-size: 12px; color: #475569;">
+            <span id="benchProgressText">Menyiapkan benchmark...</span>
+            <span id="benchProgressPct" class="mono">0%</span>
+          </div>
+          <div class="progress-track">
+            <div id="benchProgressFill" class="progress-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Grafik -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Grafik Perbandingan Running Time</h3>
+            <p class="card-desc">Arahkan kursor ke titik data untuk melihat detail angka perbandingan.</p>
+          </div>
+          <span class="badge badge-teal" id="benchScenarioBadge">Belum dijalankan</span>
+        </div>
+        <div class="chart-wrapper">
+          <canvas id="benchmarkChart"></canvas>
+          <div id="chartTooltip" class="chart-tooltip"></div>
+        </div>
+      </div>
+
+      <!-- Tabel Hasil Benchmark -->
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">Tabel Hasil Pengukuran Empiris &amp; Perbandingan Teoretis</h3>
+          <span class="badge badge-green" id="benchVerifyBadge">Menunggu benchmark</span>
+        </div>
+
+        <div class="table-wrap">
+          <table class="compact-table">
+            <thead>
+              <tr>
+                <th>Ukuran (n)</th>
+                <th>Metode Data Uji</th>
+                <th>log₂(n)</th>
+                <th>Max Langkah</th>
+                <th>Sort (ms)</th>
+                <th>Iteratif (ms)</th>
+                <th>Iter / Cari</th>
+                <th>Rekursif (ms)</th>
+                <th>Rek / Cari</th>
+                <th>Rasio</th>
+              </tr>
+            </thead>
+            <tbody id="benchTableBody">
+              <tr>
+                <td colspan="10" style="text-align: center; color: #64748b; padding: 24px;">
+                  Klik <strong>Jalankan Benchmark Sekarang</strong> untuk mengukur seluruh ukuran masukan.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div id="benchInsightBox" class="callout" style="margin-top: 16px; display: none;"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    LogiSearch &mdash; Tugas Besar Analisis Kompleksitas Algoritma &bull; Dataset: Amazon Delivery Dataset (Kaggle)
+  </footer>
+
+  <!-- Dataset bundle (fallback otomatis untuk mode file://) + modul aplikasi -->
+  <script src="./data/dataset.js"></script>
+  <script src="./js/algorithms.js"></script>
+  <script src="./js/dataLoader.js"></script>
+  <script src="./js/benchmark.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
