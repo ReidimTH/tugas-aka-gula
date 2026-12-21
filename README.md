@@ -60,7 +60,7 @@ function binarySearchIterative(arr, target, key) {
 ```
 
 ### C. Binary Search Rekursif
-Memecah rentang pencarian melalui pemanggilan fungsi rekursif pada separuh kiri atau kanan hingga ditemukan atau mencapai *base case* (`low > high`).
+Memecah rentang pencarian dengan pemanggilan fungsi rekursif pada separuh kiri atau kanan hingga ditemukan atau mencapai *base case* (`low > high`).
 
 ```javascript
 function binarySearchRecursive(arr, target, key, low = 0, high = arr.length - 1) {
