@@ -172,3 +172,5 @@ Lalu buka browser dan akses: **`http://localhost:8765`**
 
 ### Opsi 2 — Langsung Buka File HTML
 Buka file [`src/index.html`](./src/index.html) langsung di browser (Chrome / Edge / Firefox). Aplikasi telah menyertakan `src/data/dataset.js` sehingga tetap berjalan penuh meskipun melalui protokol `file://`.
+
+
